@@ -1,0 +1,12 @@
+build/
+managed_components/
+
+sdkconfig.old
+
+sdkconfig
+dependencies.lock
+
+.vscode/
+.idea/
+.DS_Store
+__pycache__/
