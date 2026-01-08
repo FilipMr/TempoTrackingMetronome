@@ -1,4 +1,4 @@
-# README — TempoTrackingMetronome (ESP32, ESP-IDF)
+# TempoTrackingMetronome
 
 ## Project purpose
 This project implements a real-time tempo-aware metronome using an ESP32 microcontroller.  
@@ -40,6 +40,24 @@ Notes:
 
 ```bash
 TempoTrackingMetronome
+├── components
+│   └── btt
+│       ├── BTT.h
+│       ├── CMakeLists.txt
+│       └── src
+│           ├── BTT.c
+│           ├── DFT.c
+│           ├── DFT.c.old.txt
+│           ├── DFT.h
+│           ├── DFT.h.old
+│           ├── fastsin.c
+│           ├── fastsin.h
+│           ├── Filter.c
+│           ├── Filter.h
+│           ├── Statistics.c
+│           ├── Statistics.h
+│           ├── STFT.c
+│           └── STFT.h
 ├── CMakeLists.txt
 └── main
 ├── CMakeLists.txt
