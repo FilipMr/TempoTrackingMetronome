@@ -38,12 +38,13 @@ Notes:
 
 ## Repository structure
 
+```bash
 TempoTrackingMetronome
 ├── CMakeLists.txt
 └── main
 ├── CMakeLists.txt
 └── TempoTrackingMetronome.c
-
+```
 
 This is a minimal ESP-IDF project:
 - TempoTrackingMetronome.c contains all application logic
