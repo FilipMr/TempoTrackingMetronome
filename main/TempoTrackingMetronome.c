@@ -35,7 +35,34 @@ static void i2s_read_task(void *args) {
     vTaskDelete(NULL);
 }
 
-void app_main(void)
-{
+static void i2s_simplex_setup(void) {
+    i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_AUTO, I2S_ROLE_MASTER);
+    ESP_ERROR_CHECK(i2s_new_channel(&chan_cfg, NULL, &rx_handle));
+    
+    i2s_std_config_t std_rx_cfg = {
+    .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(16000),
+    .slot_cfg = I2S_STD_MSB_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_32BIT, I2S_SLOT_MODE_MONO),
+    .gpio_cfg = {
+        .mclk = I2S_GPIO_UNUSED,
+        .bclk = STD_BCLK_IO1,
+        .ws = STD_WS_IO1,
+        .dout = I2S_GPIO_UNUSED,
+        .din = STD_DIN_IO1,
+        .invert_flags = {
+            .mclk_inv = false,
+            .bclk_inv = false,
+            .ws_inv = false,
+            },
+        },
+    };
 
+    std_rx_cfg.slot_cfg.slot_mask = I2S_STD_SLOT_RIGHT;
+    
+    ESP_ERROR_CHECK(i2s_channel_init_std_mode(rx_handle, &std_rx_cfg));
+}
+
+void app_main(void){
+    i2s_simplex_setup();
+
+    xTaskCreate(i2s_read_task, "i2s_read_task", 4096, NULL, 5, NULL);
 }
