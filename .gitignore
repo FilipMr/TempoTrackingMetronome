@@ -4,6 +4,7 @@ managed_components/
 sdkconfig.old
 
 sdkconfig
+sdkconfig.defaults
 dependencies.lock
 
 .vscode/
