@@ -6,10 +6,13 @@
 #include "driver/i2s_std.h"
 #include "sdkconfig.h"
 
+#include "BTT.h"
+
 #define STD_BCLK_IO1        26
 #define STD_WS_IO1          25
 #define STD_DIN_IO1         33
 
+#define BTT_SAMPLE_RATE     44100
 #define BUFF_SIZE           2048
 
 static i2s_chan_handle_t rx_handle;
@@ -40,7 +43,8 @@ static void i2s_simplex_setup(void) {
     ESP_ERROR_CHECK(i2s_new_channel(&chan_cfg, NULL, &rx_handle));
     
     i2s_std_config_t std_rx_cfg = {
-    .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(16000),
+    // .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(16000),
+    .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(BTT_SAMPLE_RATE),
     .slot_cfg = I2S_STD_MSB_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_32BIT, I2S_SLOT_MODE_MONO),
     .gpio_cfg = {
         .mclk = I2S_GPIO_UNUSED,
