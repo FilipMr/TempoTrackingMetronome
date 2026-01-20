@@ -19,8 +19,21 @@
 #define BUFF_SIZE           2048
 #define BYTES_PER_SAMPLE    sizeof(int32_t)
 #define SAMPLES_PER_READ    (BUFF_SIZE / BYTES_PER_SAMPLE)
+#define MIC_SAMPLE_BITS     24
+#define MIC_SAMPLE_LEFT_JUSTIFIED 1
+#define MIC_SAMPLE_SIGN_SHIFT (32 - MIC_SAMPLE_BITS)
+#define MIC_SAMPLE_SCALE    (1.0f / (float)(1U << (MIC_SAMPLE_BITS - 1)))
+#define BTT_YIELD_EVERY_N_READS 16
 
 static i2s_chan_handle_t rx_handle;
+
+static inline int32_t mic_sample_to_s32(int32_t raw) {
+#if MIC_SAMPLE_LEFT_JUSTIFIED
+    return raw >> MIC_SAMPLE_SIGN_SHIFT;
+#else
+    return (raw << MIC_SAMPLE_SIGN_SHIFT) >> MIC_SAMPLE_SIGN_SHIFT;
+#endif
+}
 
 static void i2s_read_task(void *args) {
     BTT *btt = (BTT *)args;
@@ -29,6 +42,7 @@ static void i2s_read_task(void *args) {
     assert(r_buf);
     assert(samples);
     size_t r_bytes = 0;
+    uint32_t read_count = 0;
 
     ESP_ERROR_CHECK(i2s_channel_enable(rx_handle));
 
@@ -36,10 +50,13 @@ static void i2s_read_task(void *args) {
         if (i2s_channel_read(rx_handle, r_buf, BUFF_SIZE, &r_bytes, portMAX_DELAY) == ESP_OK) {
             size_t sample_count = r_bytes / BYTES_PER_SAMPLE;
             for (size_t i = 0; i < sample_count; ++i) {
-                samples[i] = (dft_sample_t)r_buf[i] / (dft_sample_t)INT32_MAX;
+                samples[i] = (dft_sample_t)mic_sample_to_s32(r_buf[i]) * MIC_SAMPLE_SCALE;
             }
             btt_process(btt, samples, (int)sample_count);
             printf("%0.2f\n", btt_get_tempo_bpm(btt));
+            if ((++read_count % BTT_YIELD_EVERY_N_READS) == 0) {
+                vTaskDelay(pdMS_TO_TICKS(1));
+            }
         }
     }
     free(r_buf);
