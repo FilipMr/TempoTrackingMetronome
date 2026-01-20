@@ -1,5 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdint.h>
+#include <limits.h>
+#include <assert.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_check.h"
@@ -14,27 +17,33 @@
 
 #define BTT_SAMPLE_RATE     44100
 #define BUFF_SIZE           2048
+#define BYTES_PER_SAMPLE    sizeof(int32_t)
+#define SAMPLES_PER_READ    (BUFF_SIZE / BYTES_PER_SAMPLE)
 
 static i2s_chan_handle_t rx_handle;
 
 static void i2s_read_task(void *args) {
-    uint8_t *r_buf = (uint8_t *)calloc(1, BUFF_SIZE);
+    BTT *btt = (BTT *)args;
+    int32_t *r_buf = (int32_t *)calloc(1, BUFF_SIZE);
+    dft_sample_t *samples = (dft_sample_t *)calloc(SAMPLES_PER_READ, sizeof(dft_sample_t));
     assert(r_buf);
+    assert(samples);
     size_t r_bytes = 0;
 
     ESP_ERROR_CHECK(i2s_channel_enable(rx_handle));
 
     while (1) {
-        if (i2s_channel_read(rx_handle, r_buf, BUFF_SIZE, &r_bytes, 1000) == ESP_OK) {
-            printf("Read Task: i2s read %d bytes\n-----------------------------------\n", r_bytes);
-            printf("[0] %x [1] %x [2] %x [3] %x\n[4] %x [5] %x [6] %x [7] %x\n\n",
-                   r_buf[0], r_buf[1], r_buf[2], r_buf[3], r_buf[4], r_buf[5], r_buf[6], r_buf[7]);
-        } else {
-            printf("Read Task: i2s read failed\n");
+        if (i2s_channel_read(rx_handle, r_buf, BUFF_SIZE, &r_bytes, portMAX_DELAY) == ESP_OK) {
+            size_t sample_count = r_bytes / BYTES_PER_SAMPLE;
+            for (size_t i = 0; i < sample_count; ++i) {
+                samples[i] = (dft_sample_t)r_buf[i] / (dft_sample_t)INT32_MAX;
+            }
+            btt_process(btt, samples, (int)sample_count);
+            printf("%0.2f\n", btt_get_tempo_bpm(btt));
         }
-        vTaskDelay(pdMS_TO_TICKS(200));
     }
     free(r_buf);
+    free(samples);
     vTaskDelete(NULL);
 }
 
@@ -68,5 +77,8 @@ static void i2s_simplex_setup(void) {
 void app_main(void){
     i2s_simplex_setup();
 
-    xTaskCreate(i2s_read_task, "i2s_read_task", 4096, NULL, 5, NULL);
+    BTT *btt = btt_new_default();
+    assert(btt);
+
+    xTaskCreate(i2s_read_task, "i2s_read_task", 4096, btt, 5, NULL);
 }
